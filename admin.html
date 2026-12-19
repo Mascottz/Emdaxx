@@ -72,6 +72,21 @@
             <input id="post-cover" placeholder="assets/my-image.webp or https://...">
           </div>
           <div class="admin-field admin-field-full">
+            <label for="post-cover-choose">Cover image from your computer</label>
+            <div class="image-picker">
+              <div class="image-picker-preview" id="post-cover-preview" hidden>
+                <img id="post-cover-preview-img" alt="Cover image preview">
+                <button type="button" class="image-picker-remove" id="post-cover-clear" aria-label="Remove chosen cover image">Remove</button>
+              </div>
+              <div class="image-picker-controls">
+                <button type="button" class="button admin-btn-secondary" id="post-cover-choose">Choose image from computer</button>
+                <input type="file" id="post-cover-file" accept="image/*" hidden>
+                <span class="image-picker-hint">Pick a photo from your computer (JPG, PNG, WebP). It is resized automatically and attached when you save, or paste a link in the field above.</span>
+              </div>
+            </div>
+            <div class="image-picker-status admin-status" id="post-cover-status" aria-live="polite"></div>
+          </div>
+          <div class="admin-field admin-field-full">
             <label for="post-summary">Summary</label>
             <textarea id="post-summary" rows="3" required placeholder="Short summary shown on the blog card"></textarea>
           </div>
