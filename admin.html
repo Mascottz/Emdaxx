@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex,nofollow">
 <title>Emdax Admin Dashboard</title>
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=4"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=13"><link rel="stylesheet" href="admin.css?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=4"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=13"><link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body class="admin-body">
 <header class="header admin-header">
@@ -119,9 +119,24 @@
             <label for="item-price">Price</label>
             <input id="item-price" required placeholder="₦295,000">
           </div>
+          <div class="admin-field admin-field-full">
+            <label for="item-image-choose">Image</label>
+            <div class="image-picker">
+              <div class="image-picker-preview" id="item-image-preview" hidden>
+                <img id="item-image-preview-img" alt="Listing image preview">
+                <button type="button" class="image-picker-remove" id="item-image-clear" aria-label="Remove chosen image">Remove</button>
+              </div>
+              <div class="image-picker-controls">
+                <button type="button" class="button admin-btn-secondary" id="item-image-choose">Choose image from computer</button>
+                <input type="file" id="item-image-file" accept="image/*" hidden>
+                <span class="image-picker-hint">Pick a photo from your computer (JPG, PNG, WebP). It is resized automatically and attached when you save.</span>
+              </div>
+            </div>
+            <div class="image-picker-status admin-status" id="item-image-status" aria-live="polite"></div>
+          </div>
           <div class="admin-field">
-            <label for="item-image">Image URL</label>
-            <input id="item-image" placeholder="assets/my-laptop.webp">
+            <label for="item-image">Image URL (optional if you chose a file)</label>
+            <input id="item-image" placeholder="assets/my-laptop.webp or https://...">
           </div>
           <div class="admin-field">
             <label for="item-small-image">Small image URL (optional)</label>

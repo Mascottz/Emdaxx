@@ -183,9 +183,136 @@
   const itemFormTitle = $('item-form-title');
   const itemFormStatus = $('item-form-status');
 
+  // --- Listing image picker (choose a file from your computer) ---
+  const itemImageFile = $('item-image-file');
+  const itemImagePreview = $('item-image-preview');
+  const itemImagePreviewImg = $('item-image-preview-img');
+  const itemImageStatus = $('item-image-status');
+
+  function refreshItemImagePreview() {
+    const url = $('item-image').value.trim();
+    if (url) {
+      itemImagePreviewImg.src = url;
+      itemImagePreview.hidden = false;
+    } else {
+      itemImagePreviewImg.removeAttribute('src');
+      itemImagePreview.hidden = true;
+    }
+  }
+  itemImagePreviewImg.addEventListener('error', () => {
+    if (itemImagePreviewImg.getAttribute('src')) itemImagePreview.hidden = true;
+  });
+
+  function loadImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(objectUrl); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('That file could not be read as an image.')); };
+      img.src = objectUrl;
+    });
+  }
+
+  function resizeImage(img, maxWidth, quality) {
+    const naturalW = img.naturalWidth || img.width;
+    const naturalH = img.naturalHeight || img.height;
+    if (!naturalW || !naturalH) throw new Error('That image has no readable dimensions.');
+    const scale = Math.min(1, maxWidth / naturalW);
+    const width = Math.max(1, Math.round(naturalW * scale));
+    const height = Math.max(1, Math.round(naturalH * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+    let dataUrl = '';
+    try { dataUrl = canvas.toDataURL('image/webp', quality); } catch { /* older browsers */ }
+    if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', quality);
+    return dataUrl;
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const [head, body] = dataUrl.split(',');
+    const type = (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+    const binary = atob(body);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type });
+  }
+
+  function storagePublicUrl(path) {
+    return SUPABASE_URL.replace(/\/+$/, '') + '/storage/v1/object/public/images/' + path;
+  }
+
+  async function processPickedImage(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+      setStatus(itemImageStatus, 'Please choose an image file (JPG, PNG or WebP).', 'err');
+      itemImageFile.value = '';
+      return;
+    }
+    const chooseBtn = $('item-image-choose');
+    chooseBtn.disabled = true;
+    setStatus(itemImageStatus, 'Preparing image…');
+    try {
+      const img = await loadImageFile(file);
+      const mainDataUrl = resizeImage(img, 1280, 0.82);
+      const smallDataUrl = resizeImage(img, 640, 0.8);
+      const ext = mainDataUrl.startsWith('data:image/webp') ? 'webp' : 'jpg';
+      const base = (slugify($('item-name').value) || 'listing') + '-' + Date.now();
+      let mainUrl = '';
+      let smallUrl = '';
+      let uploaded = false;
+      try {
+        const mainBlob = dataUrlToBlob(mainDataUrl);
+        const { error } = await sb.storage.from('images').upload(base + '.' + ext, mainBlob, { contentType: mainBlob.type, upsert: false });
+        if (error) throw error;
+        const publicUrl = storagePublicUrl(base + '.' + ext);
+        const check = await fetch(publicUrl, { method: 'GET' });
+        if (!check.ok) throw new Error('Uploaded image is not publicly reachable.');
+        mainUrl = publicUrl;
+        uploaded = true;
+        try {
+          const smallBlob = dataUrlToBlob(smallDataUrl);
+          const { error: smallErr } = await sb.storage.from('images').upload(base + '-small.' + ext, smallBlob, { contentType: smallBlob.type, upsert: false });
+          if (!smallErr) smallUrl = storagePublicUrl(base + '-small.' + ext);
+        } catch { /* small image is optional */ }
+      } catch {
+        // Storage unavailable or not public — keep the compressed image with the listing itself.
+        try { await sb.storage.from('images').remove([base + '.' + ext, base + '-small.' + ext]); } catch { /* best effort cleanup */ }
+        mainUrl = mainDataUrl;
+        smallUrl = '';
+      }
+      $('item-image').value = mainUrl;
+      $('item-small-image').value = smallUrl;
+      refreshItemImagePreview();
+      setStatus(itemImageStatus, uploaded
+        ? 'Image uploaded. Save the listing to keep it.'
+        : 'Image ready (stored with the listing). Save the listing to keep it.', 'ok');
+    } catch (err) {
+      setStatus(itemImageStatus, (err && err.message) || 'Could not add that image.', 'err');
+    } finally {
+      chooseBtn.disabled = false;
+      itemImageFile.value = '';
+    }
+  }
+
+  $('item-image-choose').addEventListener('click', () => itemImageFile.click());
+  itemImageFile.addEventListener('change', (e) => processPickedImage(e.target.files && e.target.files[0]));
+  $('item-image').addEventListener('input', refreshItemImagePreview);
+  $('item-image-clear').addEventListener('click', () => {
+    itemImageFile.value = '';
+    $('item-image').value = '';
+    $('item-small-image').value = '';
+    setStatus(itemImageStatus, '');
+    refreshItemImagePreview();
+  });
+
   function openItemForm(item) {
     itemForm.reset();
     setStatus(itemFormStatus, '');
+    setStatus(itemImageStatus, '');
+    itemImageFile.value = '';
     $('item-id').value = item?.id || '';
     $('item-name').value = item?.name || '';
     $('item-brand').value = item?.brand || '';
@@ -198,11 +325,12 @@
     $('item-specs').value = Array.isArray(item?.specs) ? item.specs.join('\n') : '';
     $('item-whatsapp').value = item?.whatsapp_text || '';
     $('item-published').checked = item ? !!item.published : true;
+    refreshItemImagePreview();
     itemFormTitle.textContent = item ? 'Edit listing' : 'New listing';
     itemFormWrap.hidden = false;
     itemFormWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  function closeItemForm() { itemFormWrap.hidden = true; itemForm.reset(); setStatus(itemFormStatus,''); }
+  function closeItemForm() { itemFormWrap.hidden = true; itemForm.reset(); itemImageFile.value = ''; setStatus(itemFormStatus,''); setStatus(itemImageStatus,''); refreshItemImagePreview(); }
 
   $('new-item-btn').addEventListener('click', () => openItemForm(null));
   $('item-cancel-btn').addEventListener('click', closeItemForm);
