@@ -9,6 +9,13 @@ const iconPaths=[
 ];
 const icon=(i)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[i]}</svg>`;
 const app=document.getElementById('app');
+if(app) app.addEventListener('error',e=>{
+  const t=e.target;
+  if(t && t.tagName==='IMG' && t.hasAttribute('data-cover')){
+    const box=t.closest('.journal-cover, .article-cover');
+    if(box) box.hidden=true;
+  }
+},true);
 const services=[['01','Laptop & desktop repair','From screens and batteries to charging issues, we help bring your computer back to life.'],['02','Motherboard repair','Careful diagnosis and repair for the little components doing the big work.'],['03','Software solutions','Slow computer? We can help with software issues, installation, updates and more.'],['04','Upgrades & maintenance','Give your device room to grow with upgrades and preventative care.'],['05','Diagnostics','Not sure what is wrong? We will take a closer look and help you understand your options.'],['06','Buy & sell computers','Looking for a computer or ready to part with one? Let’s find the right fit.'],['07','BIOS reprogramming','Help with firmware issues and BIOS chip reprogramming for compatible computers.']];
 
 // ---- Default/fallback data (used if CMS is unavailable) ----
@@ -37,19 +44,33 @@ const catalogue=()=>`<section class="section catalogue" id="catalogue"><div clas
   return `<article class="product-card"><div class="product-image"><img src="${esc(img)}"${srcset} alt="${alt}" loading="lazy" decoding="async"><span class="product-condition">${esc(product.condition||'')}</span></div><div class="product-info"><div class="product-heading"><div><p class="product-category">LAPTOP / ${esc((product.brand||'').toUpperCase())}</p><h3>${esc(product.name||'')}</h3></div><strong class="product-price">${esc(product.price||'')}</strong></div><ul class="product-specs">${specs.map(spec=>`<li>${esc(spec)}</li>`).join('')}</ul><a class="button" href="https://wa.me/2348030506052?text=${encodeURIComponent(wa)}">Enquire on WhatsApp <span>↗</span></a></div></article>`;
 }).join('')}</div></section>`;
 
-const journal=()=>`<div class="journal-grid">${posts.map((a,i)=>`<a class="journal-card" href="${postHref(a,i)}"><span class="tag">${esc(a.category||'')} &nbsp; / &nbsp; THE EMDAX JOURNAL</span><h3>${esc(a.title||'')}</h3><span class="card-link">Read article &nbsp; ↗</span></a>`).join('')}</div>`;
+const coverUrl=(p)=>String(p && (p.cover_image || p.coverImage) || '').trim();
+const coverMarkup=(p,cls)=>coverUrl(p) ? `<div class="${cls}"><img src="${esc(coverUrl(p))}" alt="${esc(p.title||'')}" data-cover loading="lazy" decoding="async"></div>` : '';
+const journal=()=>`<div class="journal-grid">${posts.map((a,i)=>`<a class="journal-card" href="${postHref(a,i)}">${coverMarkup(a,'journal-cover')}<span class="tag">${esc(a.category||'')} &nbsp; / &nbsp; THE EMDAX JOURNAL</span><h3>${esc(a.title||'')}</h3><span class="card-link">Read article &nbsp; ↗</span></a>`).join('')}</div>`;
 const card=(s,i)=>`<a class="service-card" href="${i===5?'buy-sell.html':'contact.html'}"><div class="card-top"><div class="service-glyph" aria-hidden="true">${icon(i)}</div><span class="card-number">${s[0]}</span></div><h3>${s[1]}</h3><p>${s[2]}</p><span class="card-link">Learn more <span>↗</span></span></a>`;
 const processStep=(n,t,d)=>`<div><b>${n}</b><h3>${t}</h3><p>${d}</p></div>`;
 const pageHero=(eyebrow,title,copy)=>`<section class="page-hero"><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${copy}</p></section>`;
 const cta=()=>`<section class="cta"><div><div class="eyebrow">HERE WHEN YOU NEED US</div><h2>Let's get your tech back on track.</h2><p>Tell us what is going on. We are ready to listen.</p></div><a class="button" href="contact.html">Get in touch <span>↗</span></a></section>`;
+
+function setCoverMeta(post){
+  const src=coverUrl(post);
+  if(!src) return;
+  let abs=src;
+  try { abs=new URL(src, location.href).href; } catch { return; }
+  ['meta[property="og:image"]','meta[name="twitter:image"]'].forEach(sel=>{
+    const tag=document.querySelector(sel);
+    if(tag) tag.setAttribute('content', abs);
+  });
+}
 
 function renderPost(post){
   if(!post){
     return pageHero('THE EMDAX JOURNAL','Post not found','The article you are looking for may have been moved or removed.')+
       `<section class="section page-content"><div class="article"><a class="text-link" href="blog.html">← Back to the journal</a><p>Please browse the journal for our latest notes and guides.</p><a class="button" href="blog.html">Visit the journal <span>↗</span></a></div></section>`;
   }
+  setCoverMeta(post);
   return pageHero(esc(post.category||'THE EMDAX JOURNAL'),esc(post.title||''),'A note from the Emdax journal.')+
-    `<section class="section page-content"><div class="article"><a class="text-link" href="blog.html">← Back to the journal</a><h2>${esc(post.title||'')}</h2>${post.body_html||''}<p>Need a hand with your computer? Emdax is here to help you explore your options.</p><a class="button" href="contact.html">Get in touch <span>↗</span></a></div></section>`;
+    `<section class="section page-content"><div class="article"><a class="text-link" href="blog.html">← Back to the journal</a>${coverMarkup(post,'article-cover')}<h2>${esc(post.title||'')}</h2>${post.body_html||''}<p>Need a hand with your computer? Emdax is here to help you explore your options.</p><a class="button" href="contact.html">Get in touch <span>↗</span></a></div></section>`;
 }
 
 const pages={
