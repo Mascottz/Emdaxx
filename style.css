@@ -33,3 +33,9 @@ html,body{width:100%;max-width:100%;overflow-x:clip}.announcement,.header,main,f
 .journal-cover img{transition:transform .35s ease}
 .journal-card:hover .journal-cover img,.journal-card:focus-visible .journal-cover img{transform:scale(1.03)}
 @media(max-width:800px){.journal-cover{aspect-ratio:3/2}.article-cover{aspect-ratio:4/3;margin:22px 0 6px}}
+
+/* Social links (footer) */
+.social-links{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.footer-top .social-links a{display:inline-flex;align-items:center;gap:9px;width:max-content;max-width:100%;font-weight:600}
+.footer-top .social-links a:hover{color:#fff;text-decoration:underline}
+.social-links svg{width:16px;height:16px;flex:none;fill:currentColor}
