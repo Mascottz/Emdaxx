@@ -39,3 +39,13 @@ html,body{width:100%;max-width:100%;overflow-x:clip}.announcement,.header,main,f
 .footer-top .social-links a{display:inline-flex;align-items:center;gap:9px;width:max-content;max-width:100%;font-weight:600}
 .footer-top .social-links a:hover{color:#fff;text-decoration:underline}
 .social-links svg{width:16px;height:16px;flex:none;fill:currentColor}
+
+/* Article body formatting (converted plain-text posts) */
+.article .table-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:3px;background:#fff}
+.article table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px;line-height:1.6;color:#566371}
+.article th,.article td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.article th{background:#eef1f6;color:var(--ink);font-weight:700}
+.article tbody tr:last-child td{border-bottom:0}
+.article ul,.article ol{margin:0 0 18px;padding-left:22px;color:#566371;font-size:16px;line-height:1.8}
+.article li{margin:6px 0}
+.article strong{color:var(--ink)}
