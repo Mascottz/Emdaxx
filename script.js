@@ -30,6 +30,93 @@ let posts = defaultArticles.map(p => ({...p}));
 let products = defaultProducts.map(p => ({...p}));
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// Blog bodies pasted as plain text (from docs/word processors) lose their
+// formatting in the browser. Detect that and rebuild simple structure:
+// blank line = new paragraph, short standalone line = heading, tab/pipe
+// rows = table, leading "-"/numbered lines = list, "Title: ..." = bold lead.
+// Bodies that already contain block HTML are returned untouched.
+function formatPostBody(body){
+  const raw=String(body??'');
+  if(/<\s*(?:p|h[1-6]|ul|ol|li|table|blockquote|pre|div|section|article)[\s>]/i.test(raw)) return raw;
+  const escInline=(s)=>esc(s)
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/(^|[^*])\*(\S(?:[^*]*\S)?)\*/g,'$1<em>$2</em>');
+  const isHeading=(line)=>{
+    const x=line.trim();
+    return x.length>=3 && x.length<=90 && x.split(/\s+/).length<=14
+      && !/[.!?;,]$/.test(x) && /^[A-Z0-9"“‘(]/.test(x);
+  };
+  const isSepRow=(cells)=>cells.length>0 && cells.every(c=>/^:?-{2,}:?$/.test(c));
+  const trimCellEdges=(cells)=>{
+    const c=[...cells];
+    while(c.length && c[0]==='') c.shift();
+    while(c.length && c[c.length-1]==='') c.pop();
+    return c;
+  };
+  const tableCells=(line, nextLine)=>{
+    if(line.includes('\t')) return trimCellEdges(line.split('\t').map(c=>c.trim()));
+    const pipes=(line.match(/\|/g)||[]).length;
+    if(pipes>=2) return trimCellEdges(line.split('|').map(c=>c.trim()));
+    if(pipes===1){
+      const x=line.trim();
+      const nextCells=nextLine && nextLine.includes('|') ? nextLine.split('|').map(c=>c.trim()).filter(c=>c!=='') : [];
+      const nextIsSep=nextCells.length>0 && isSepRow(nextCells);
+      if(x.startsWith('|') || x.endsWith('|') || table.length>0 || nextIsSep)
+        return trimCellEdges(line.split('|').map(c=>c.trim()));
+    }
+    return null;
+  };
+  const paraHtml=(text)=>{
+    let x=escInline(text.replace(/\s+/g,' ').trim());
+    const m=x.match(/^([^:]{3,70}):\s+(.+)$/);
+    if(m){
+      const lead=m[1].replace(/<[^>]+>/g,'').trim();
+      const words=lead.split(/\s+/);
+      if(/^[A-Z]/.test(lead) && words.length<=8 && !/[.!?]/.test(lead) && m[2].length>40)
+        x=`<strong>${m[1]}:</strong> ${m[2]}`;
+    }
+    return `<p>${x}</p>`;
+  };
+  const lines=raw.replace(/\r\n?/g,'\n').split('\n');
+  let out='', para=[], list=null, table=[];
+  const flushPara=()=>{ if(para.length){ out+=paraHtml(para.join(' ')); para=[]; } };
+  const flushList=()=>{ if(list){ out+=`<${list.tag}>${list.items.map(i=>`<li>${escInline(i)}</li>`).join('')}</${list.tag}>`; list=null; } };
+  const flushTable=()=>{
+    if(!table.length) return;
+    const rows=table.filter(r=>!isSepRow(r)); table=[];
+    if(!rows.length) return;
+    const headHtml=rows.length>1?`<thead><tr>${rows[0].map(c=>`<th>${escInline(c)}</th>`).join('')}</tr></thead>`:'';
+    const bodyRows=(rows.length>1?rows.slice(1):rows).map(r=>`<tr>${r.map(c=>`<td>${escInline(c)}</td>`).join('')}</tr>`).join('');
+    out+=`<div class="table-wrap"><table>${headHtml}<tbody>${bodyRows}</tbody></table></div>`;
+  };
+  const flushAll=()=>{ flushPara(); flushList(); flushTable(); };
+  for(let li=0; li<lines.length; li++){
+    const line=lines[li];
+    const x=line.trim();
+    if(!x){ flushAll(); continue; }
+    const cells=tableCells(line, lines[li+1]||'');
+    if(cells && cells.some(c=>c!=='')){
+      flushPara(); flushList(); table.push(cells); continue;
+    }
+    const bullet=x.match(/^(?:[-*•]\s+)(.+)$/);
+    const numbered=x.match(/^\d+[.)]\s+(.+)$/);
+    if(bullet||numbered){
+      flushPara(); flushTable();
+      const tag=numbered?'ol':'ul';
+      if(!list||list.tag!==tag){ flushList(); list={tag,items:[]}; }
+      list.items.push((bullet||numbered)[1]);
+      continue;
+    }
+    if(isHeading(line) && !para.length && !list && !table.length){
+      out+=`<h2>${escInline(x)}</h2>`; continue;
+    }
+    flushList(); flushTable();
+    para.push(x);
+  }
+  flushAll();
+  return out;
+}
 function postHref(p, i){ return p.slug ? `post.html?slug=${encodeURIComponent(p.slug)}` : `article-${i}.html`; }
 
 const catalogue=()=>`<section class="section catalogue" id="catalogue"><div class="section-heading"><div><div class="eyebrow">COMPUTERS FOR SALE</div><h2>Find your next computer.</h2></div><p>Explore our current listings and get in touch to confirm availability or ask a question.</p></div><div class="catalogue-grid">${products.map(product=>{
@@ -70,7 +157,7 @@ function renderPost(post){
   }
   setCoverMeta(post);
   return pageHero(esc(post.category||'THE EMDAX JOURNAL'),esc(post.title||''),'A note from the Emdax journal.')+
-    `<section class="section page-content"><div class="article"><a class="text-link" href="blog.html">← Back to the journal</a>${coverMarkup(post,'article-cover')}<h2>${esc(post.title||'')}</h2>${post.body_html||''}<p>Need a hand with your computer? Emdax is here to help you explore your options.</p><a class="button" href="contact.html">Get in touch <span>↗</span></a></div></section>`;
+    `<section class="section page-content"><div class="article"><a class="text-link" href="blog.html">← Back to the journal</a>${coverMarkup(post,'article-cover')}<h2>${esc(post.title||'')}</h2>${formatPostBody(post.body_html)}<p>Need a hand with your computer? Emdax is here to help you explore your options.</p><a class="button" href="contact.html">Get in touch <span>↗</span></a></div></section>`;
 }
 
 const pages={

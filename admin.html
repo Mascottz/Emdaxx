@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex,nofollow">
 <title>Emdax Admin Dashboard</title>
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=4"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=15"><link rel="stylesheet" href="admin.css?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=4"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css?v=16"><link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body class="admin-body">
 <header class="header admin-header">
@@ -22,7 +22,7 @@
     <p class="admin-muted">Sign in to manage blog posts and laptop inventory.</p>
     <form id="login-form" class="form admin-form" novalidate>
       <label for="login-email">Email</label>
-      <input id="login-email" type="email" autocomplete="email" required placeholder="admin@emdax.online">
+      <input id="login-email" type="email" autocomplete="email" required placeholder="admin@emdaxx.online">
       <label for="login-password">Password</label>
       <input id="login-password" type="password" autocomplete="current-password" required placeholder="Password">
       <button class="button" type="submit" id="login-submit">Sign in <span>↗</span></button>
@@ -93,7 +93,7 @@
           <div class="admin-field admin-field-full">
             <label for="post-body">Body (HTML)</label>
             <textarea id="post-body" rows="14" required placeholder="<p>Write the post body here...</p><h2>Section</h2><p>...</p>"></textarea>
-            <small>Use HTML tags like &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;strong&gt;. This is rendered on the blog post page.</small>
+            <small>Paste plain text or HTML — plain text is formatted automatically on the site: a blank line starts a new paragraph, a short line on its own becomes a heading, tab-separated rows become a table, lines starting with - or a number become a list, and a paragraph starting with a short title followed by a colon gets a bold lead-in. HTML like &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;strong&gt; also works.</small>
           </div>
           <div class="admin-field admin-field-check">
             <label><input type="checkbox" id="post-published" checked> Published (visible on website)</label>
